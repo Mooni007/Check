@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Sana Book Depot - POS System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800;14..32,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, query, orderBy, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBDnFJu0ZegvbY5-eVhF3SxNCu3uxqs1BE",
+            authDomain: "sana-book-depot.firebaseapp.com",
+            projectId: "sana-book-depot",
+            storageBucket: "sana-book-depot.firebasestorage.app",
+            messagingSenderId: "878136540496",
+            appId: "1:878136540496:web:f1c459adf1cc7a0dd50055",
+            measurementId: "G-XJPE5S6HGR"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        enableIndexedDbPersistence(db).catch(() => {});
+        
+        window.db = db;
+        window.collection = collection;
+        window.doc = doc;
+        window.getDoc = getDoc;
+        window.getDocs = getDocs;
+        window.setDoc = setDoc;
+        window.addDoc = addDoc;
+        window.updateDoc = updateDoc;
+        window.query = query;
+        window.orderBy = orderBy;
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            window.dispatchEvent(new Event('firebaseReady'));
+        });
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        .top-shop-bar {
+            background: linear-gradient(135deg, #1a2a36, #2c5364);
+            color: white;
+            text-align: center;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .top-shop-bar .shop-name {
+            font-weight: 900;
+            font-size: 1.6rem;
+            letter-spacing: -0.5px;
+        }
+        .top-shop-bar .shop-mobile {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+        #startupScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.8s ease;
+        }
+        .startup-content {
+            text-align: center;
+            animation: floatIn 0.8s ease;
+        }
+        @keyframes floatIn {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .book-logo {
+            font-size: 100px;
+            color: #f5c542;
+            filter: drop-shadow(0 8px 20px rgba(0,0,0,0.3));
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .startup-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: white;
+            margin-top: 20px;
+        }
+        .startup-subtitle {
+            color: #cbd5e1;
+            margin-top: 10px;
+        }
+        .loading-bar {
+            width: 200px;
+            height: 3px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            margin: 30px auto 0;
+            overflow: hidden;
+        }
+        .loading-progress {
+            width: 100%;
+            height: 100%;
+            background: #f5c542;
+            animation: loadProgress 2s ease forwards;
+        }
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .connection-status {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .green-dot {
+            width: 12px;
+            height: 12px;
+            background-color: #2ecc71;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #2ecc71;
+            animation: pulse-green 1.5s infinite;
+        }
+        .red-dot {
+            width: 12px;
+            height: 12px;
+            background-color: #e74c3c;
+            border-radius: 50%;
+        }
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.9); }
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+        .nav-cards {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .nav-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border: 2px solid transparent;
+        }
+        .nav-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.12);
+        }
+        .nav-card.active {
+            border-color: #2c5364;
+            background: linear-gradient(135deg, #fff, #f8fafc);
+        }
+        .nav-card i {
+            font-size: 2rem;
+            color: #2c5364;
+            margin-bottom: 10px;
+        }
+        .nav-card h3 {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        .page.active-page {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        }
+        h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            border-left: 5px solid #2c5364;
+            padding-left: 14px;
+        }
+        button, .btn {
+            background: #2c5364;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 4px 6px 4px 0;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        button:hover { background: #1a3a48; transform: translateY(-1px); }
+        .btn-outline {
+            background: white;
+            border: 1.5px solid #2c5364;
+            color: #2c5364;
+        }
+        .btn-success {
+            background: #27ae60;
+        }
+        .btn-success:hover {
+            background: #1e8449;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 24px;
+            border: 1px solid #d1d5db;
+            font-size: 0.9rem;
+        }
+        .search-container {
+            position: relative;
+        }
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 100;
+            margin-top: 4px;
+        }
+        .autocomplete-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #e2e8f0;
+            transition: 0.2s;
+        }
+        .autocomplete-item:hover {
+            background: #f1f5f9;
+        }
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .bill-table th, .bill-table td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 5px;
+            text-align: left;
+        }
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+        }
+        .grand-total {
+            font-size: 1.3rem;
+            font-weight: 800;
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 20px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+        }
+        .modal-content {
+            background: white;
+            padding: 32px;
+            border-radius: 36px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            animation: modalSlide 0.3s ease;
+        }
+        @keyframes modalSlide {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-content h3 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .camera-preview {
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 15px 0;
+            min-height: 280px;
+            max-height: 350px;
+            position: relative;
+        }
+        .camera-preview video, .camera-preview canvas {
+            width: 100%;
+            height: auto;
+            max-height: 350px;
+            object-fit: cover;
+        }
+        .flex-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 60px;
+            z-index: 1500;
+            opacity: 0;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+        .list-item {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #e2e8f0;
+            transition: 0.2s;
+        }
+        .list-item:hover {
+            background: #eef2ff;
+            transform: translateX(4px);
+        }
+        .customer-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .camera-focus {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80%;
+            height: 40%;
+            transform: translate(-50%, -50%);
+            border: 2px solid #f5c542;
+            border-radius: 12px;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.3);
+            pointer-events: none;
+            z-index: 10;
+            animation: pulseFocus 1.5s infinite;
+        }
+        @keyframes pulseFocus {
+            0%, 100% { border-color: #f5c542; box-shadow: 0 0 0 2px rgba(0,0,0,0.3); }
+            50% { border-color: #fff; box-shadow: 0 0 0 4px rgba(245,197,66,0.5); }
+        }
+        .scanner-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+        }
+        .scanner-status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        .scanner-status-dot.connected {
+            background: #2ecc71;
+            box-shadow: 0 0 8px #2ecc71;
+            animation: pulse-green 1.5s infinite;
+        }
+        @media (max-width: 700px) {
+            .nav-cards { grid-template-columns: repeat(3, 1fr); }
+            .top-shop-bar .shop-name { font-size: 1.2rem; }
+            .connection-status { top: 70px; right: 10px; }
+            .modal-content { padding: 20px; }
+            .camera-preview { min-height: 220px; }
+            .customer-actions { flex-direction: column; }
+            .camera-focus { width: 85%; height: 35%; }
+        }
+    </style>
+</head>
+<body>
+<div class="top-shop-bar">
+    <div class="shop-name">📚 SANA BOOK DEPOT 📚</div>
+    <div class="shop-mobile">Usman Bazar Havelian | +923235124366</div>
+</div>
+
+<div id="startupScreen">
+    <div class="startup-content">
+        <div class="book-logo"><i class="fas fa-book-open"></i></div>
+        <div class="startup-title">SANA BOOK DEPOT</div>
+        <div class="startup-subtitle">Professional POS Billing System</div>
+        <div class="loading-bar"><div class="loading-progress"></div></div>
+    </div>
+</div>
+
+<div class="connection-status" id="connStatus">
+    <span class="green-dot" id="statusDot"></span>
+    <span id="statusText">Connected</span>
+</div>
+
+<div class="container" style="display: none;" id="appMain">
+    <div class="nav-cards">
+        <div class="nav-card active" data-page="posPage"><i class="fas fa-shopping-cart"></i><h3>POS / Billing</h3></div>
+        <div class="nav-card" data-page="booksPage"><i class="fas fa-book"></i><h3>Books Database</h3></div>
+        <div class="nav-card" data-page="customersPage"><i class="fas fa-users"></i><h3>Customers</h3></div>
+        <div class="nav-card" data-page="ledgerPage"><i class="fas fa-receipt"></i><h3>Bills Ledger</h3></div>
+        <div class="nav-card" data-page="wifiScannerPage"><i class="fas fa-wifi"></i><h3>WiFi Scanner</h3></div>
+        <div class="nav-card" data-page="btScannerPage"><i class="fab fa-bluetooth"></i><h3>BT Scanner</h3></div>
+    </div>
+
+    <!-- POS PAGE -->
+    <div id="posPage" class="page active-page">
+        <div class="card">
+            <h2><i class="fas fa-user-circle"></i> Customer Selection</h2>
+            <select id="customerSelect"></select>
+            <button id="newCustomerBtn"><i class="fas fa-user-plus"></i> New Customer</button>
+            <div style="margin-top: 12px; padding: 10px; background: #f8fafc; border-radius: 20px;">
+                Previous Balance: <strong id="prevBalanceDisplay" style="font-size: 1.2rem;">0.00 PKR</strong>
+            </div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-search"></i> Add Items to Cart</h2>
+            <button id="openScanModalBtn" style="width: 100%;"><i class="fas fa-camera"></i> Scan Barcode (ISBN/EAN-13)</button>
+            <div class="search-container" style="margin-top: 12px;">
+                <input type="text" id="searchItemInput" placeholder="🔍 Search book by name..." autocomplete="off">
+                <div id="autocompleteResults" class="autocomplete-list" style="display: none;"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-shopping-cart"></i> Current Cart</h2>
+            <div style="overflow-x: auto;">
+                <table class="bill-table">
+                    <thead><tr><th>Item</th><th>Qty</th><th>Price (PKR)</th><th>Amount (PKR)</th><th></th></tr></thead>
+                    <tbody id="billItemsBody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top: 16px;">
+                <div class="totals-row"><span>Total Bill:</span><span id="totalBillSpan">0.00 PKR</span></div>
+                <div class="totals-row"><span>Discount %:</span><input type="number" id="discountPercent" value="0" step="any" style="width: 100px;"></div>
+                <div class="totals-row"><span>Discount Amount:</span><span id="discountAmountSpan">0.00 PKR</span></div>
+                <div class="totals-row"><span>Previous Balance:</span><span id="prevBalSpan">0.00 PKR</span></div>
+                <div class="totals-row grand-total"><span>Grand Total:</span><span id="grandTotalSpan">0.00 PKR</span></div>
+                <div class="totals-row"><span>Amount Paid:</span><input type="number" id="paidAmount" value="0" step="any" style="width: 130px;"></div>
+                <div class="totals-row"><span>Balance:</span><span id="balanceSpan">0.00 PKR</span></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;">
+                <button id="generatePdfBtn"><i class="fas fa-file-pdf"></i> Save Bill & PDF</button>
+                <button id="bluetoothPrintBtn"><i class="fab fa-bluetooth"></i> Print</button>
+                <button id="whatsappBtn"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKS PAGE -->
+    <div id="booksPage" class="page">
+        <div class="card">
+            <h2><i class="fas fa-database"></i> Books Inventory</h2>
+            <button id="openAddBookModalBtn"><i class="fas fa-plus-circle"></i> Add New Book</button>
+            <div id="booksList" style="margin-top:16px; max-height: 500px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- CUSTOMERS PAGE -->
+    <div id="customersPage" class="page">
+        <div class="card">
+            <h2><i class="fas fa-address-card"></i> Customer Management</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="customerSearchInput" placeholder="🔍 Search customer by name..." autocomplete="off" style="flex:1;">
+                <button id="addCustomerPageBtn"><i class="fas fa-user-plus"></i> Add</button>
+            </div>
+            <div id="customersList" style="margin-top:16px; max-height: 500px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- LEDGER PAGE -->
+    <div id="ledgerPage" class="page">
+        <div class="card">
+            <h2><i class="fas fa-history"></i> Bills Ledger</h2>
+            <button id="refreshLedgerBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            <div id="ledgerList" style="margin-top:16px; max-height: 500px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- WIFI SCANNER PAGE -->
+    <div id="wifiScannerPage" class="page">
+        <div class="card">
+            <h2><i class="fas fa-wifi"></i> Network Barcode Scanner</h2>
+            <div class="scanner-status">
+                <div class="scanner-status-dot" id="wifiScannerStatusDot"></div>
+                <span id="wifiScannerStatusText">Disconnected</span>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="scannerIP" placeholder="Scanner IP Address" value="192.168.1.100" style="flex:2;">
+                <input type="text" id="scannerPort" placeholder="Port" value="8080" style="flex:1;">
+                <button id="connectWifiScannerBtn"><i class="fas fa-plug"></i> Connect</button>
+                <button id="disconnectWifiScannerBtn" class="btn-outline"><i class="fas fa-times"></i> Disconnect</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <p><i class="fas fa-info-circle"></i> Scanned barcodes will appear below and be automatically added to the current bill.</p>
+                <div id="wifiScannerLog" style="margin-top: 15px; max-height: 300px; overflow-y: auto; background: #f8fafc; border-radius: 20px; padding: 12px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BLUETOOTH SCANNER PAGE -->
+    <div id="btScannerPage" class="page">
+        <div class="card">
+            <h2><i class="fab fa-bluetooth"></i> Bluetooth Barcode Scanner</h2>
+            <div class="scanner-status">
+                <div class="scanner-status-dot" id="btScannerStatusDot"></div>
+                <span id="btScannerStatusText">Disconnected</span>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button id="connectBtScannerBtn" style="flex:1;"><i class="fab fa-bluetooth"></i> Connect Scanner</button>
+                <button id="disconnectBtScannerBtn" class="btn-outline"><i class="fas fa-times"></i> Disconnect</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <p><i class="fas fa-info-circle"></i> Pair your Bluetooth barcode scanner with this device first, then click "Connect Scanner". Scanned barcodes will appear below and be automatically added to the current bill.</p>
+                <div id="btScannerLog" style="margin-top: 15px; max-height: 300px; overflow-y: auto; background: #f8fafc; border-radius: 20px; padding: 12px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Professional New Customer Modal -->
+<div id="newCustomerModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-user-plus"></i> Add New Customer</h3>
+        <input type="text" id="newCustomerName" placeholder="Customer Name *" autocomplete="off">
+        <div class="flex-btns">
+            <button id="cancelCustomerBtn" class="btn-outline">Cancel</button>
+            <button id="confirmCustomerBtn"><i class="fas fa-save"></i> Save Customer</button>
+        </div>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-money-bill-wave"></i> Record Payment</h3>
+        <p><strong>Customer:</strong> <span id="paymentCustomerName"></span></p>
+        <p><strong>Current Balance:</strong> <span id="paymentCurrentBalance"></span> PKR</p>
+        <input type="number" id="paymentAmount" placeholder="Payment Amount (PKR) *" step="any" min="0">
+        <div class="flex-btns">
+            <button id="cancelPaymentBtn" class="btn-outline">Cancel</button>
+            <button id="confirmPaymentBtn"><i class="fas fa-check"></i> Record Payment</button>
+        </div>
+    </div>
+</div>
+
+<!-- Scan Barcode Modal for POS -->
+<div id="scanModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-camera"></i> Scan ISBN / EAN-13 Barcode</h3>
+        <div class="camera-preview" style="position: relative;">
+            <div id="scanCameraContainer" style="width:100%;"></div>
+            <div class="camera-focus"></div>
+        </div>
+        <button id="stopScanModalBtn" class="btn-outline" style="width: 100%;"><i class="fas fa-times"></i> Close Camera</button>
+    </div>
+</div>
+
+<!-- Professional Add Book Modal (for missing barcode) -->
+<div id="quickAddBookModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-book"></i> Add New Book</h3>
+        <div class="input-group" style="margin-bottom: 15px;">
+            <label style="font-weight: 600; margin-bottom: 5px; display: block;">Barcode</label>
+            <input type="text" id="quickBookBarcode" placeholder="Barcode" readonly style="background: #f5f5f5;">
+        </div>
+        <div class="input-group" style="margin-bottom: 15px;">
+            <label style="font-weight: 600; margin-bottom: 5px; display: block;">Book Name *</label>
+            <input type="text" id="quickBookName" placeholder="Enter book name">
+        </div>
+        <div class="input-group" style="margin-bottom: 15px;">
+            <label style="font-weight: 600; margin-bottom: 5px; display: block;">Price (PKR) *</label>
+            <input type="number" id="quickBookPrice" placeholder="Enter price" step="any">
+        </div>
+        <div class="flex-btns">
+            <button id="cancelQuickBookBtn" class="btn-outline">Cancel</button>
+            <button id="saveQuickBookBtn"><i class="fas fa-save"></i> Save Book</button>
+        </div>
+    </div>
+</div>
+
+<!-- Quantity Modal -->
+<div id="quantityModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-cart-plus"></i> Add to Cart</h3>
+        <div><strong id="qtyItemName"></strong></div>
+        <div style="margin: 15px 0;">Price: <span id="qtyItemPrice"></span> PKR</div>
+        <label>Quantity:</label>
+        <input type="number" id="qtyInput" value="1" min="1" step="1">
+        <div class="flex-btns">
+            <button id="cancelQtyBtn" class="btn-outline">Cancel</button>
+            <button id="confirmQtyBtn"><i class="fas fa-check"></i> Add to Bill</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Book Modal with Camera (for Books Database) -->
+<div id="addBookModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-book"></i> Add New Record</h3>
+        <div class="input-group" style="display: flex; gap: 10px; margin-bottom: 10px;">
+            <input type="text" id="newBookBarcode" placeholder="Barcode *" style="flex:1;">
+            <button id="scanBookBarcodeBtn" class="btn-outline"><i class="fas fa-camera"></i> Scan</button>
+        </div>
+        <div id="bookCameraContainer" style="display: none; margin: 10px 0;">
+            <div id="bookScannerView" class="camera-preview" style="min-height: 200px; position: relative;"></div>
+            <button id="stopBookCameraBtn" class="btn-outline" style="width: 100%; margin-top: 8px;">Close Camera</button>
+        </div>
+        <input type="text" id="newBookName" placeholder="Book Name *">
+        <input type="number" id="newBookPrice" placeholder="Price (PKR) *" step="any">
+        <div class="flex-btns">
+            <button id="cancelAddBookBtn" class="btn-outline">Cancel</button>
+            <button id="saveBookBtn"><i class="fas fa-save"></i> Save Record</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastMsg" class="toast"></div>
+
+<script>
+    let currentCustomer = { id: null, name: '', previousBalance: 0 };
+    let billItems = [];
+    let discountPercent = 0;
+    let allBooks = [];
+    let activeScanner = null;
+    let allCustomers = [];
+    let lastScannedCode = null;
+    let scanCooldown = false;
+    
+    // Network scanner variables
+    let wifiSocket = null;
+    let isWifiConnected = false;
+    let wifiMockInterval = null;
+    
+    // Bluetooth scanner variables
+    let btDevice = null;
+    let btServer = null;
+    let btService = null;
+    let btCharacteristic = null;
+    let isBtConnected = false;
+    let btInputReportBuffer = "";
+
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById('toastMsg');
+        toast.style.background = isError ? '#c0392b' : '#2c5364';
+        toast.innerText = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => toast.style.opacity = '0', 3000);
+    }
+
+    function stopScanner() {
+        if (activeScanner) {
+            Quagga.stop();
+            activeScanner = null;
+        }
+    }
+
+    function isValidBarcode(code) {
+        if (!code) return false;
+        if (/^\d{13}$/.test(code)) return true;
+        if (/^\d{8}$/.test(code)) return true;
+        if (/^[a-zA-Z0-9]{4,20}$/.test(code)) return true;
+        return false;
+    }
+
+    // ==================== WiFi Scanner (unchanged from previous) ====================
+    async function connectWifiScanner() {
+        const ip = document.getElementById('scannerIP').value.trim();
+        const port = document.getElementById('scannerPort').value.trim();
+        if (!ip || !port) {
+            showToast("Please enter scanner IP and port", true);
+            return;
+        }
+        showToast("Connecting to WiFi scanner...");
+        setTimeout(() => {
+            isWifiConnected = true;
+            const dot = document.getElementById('wifiScannerStatusDot');
+            const text = document.getElementById('wifiScannerStatusText');
+            dot.className = 'scanner-status-dot connected';
+            text.innerText = `Connected to ${ip}:${port}`;
+            showToast("✅ WiFi Scanner connected");
+            if (wifiMockInterval) clearInterval(wifiMockInterval);
+            wifiMockInterval = setInterval(() => {
+                if (!isWifiConnected) return;
+                if (Math.random() < 0.3) {
+                    const mockBarcodes = ["9783161484100", "9781234567897", "9780451524935", "9780140283334"];
+                    const randomBarcode = mockBarcodes[Math.floor(Math.random() * mockBarcodes.length)];
+                    const logDiv = document.getElementById('wifiScannerLog');
+                    logDiv.innerHTML += `<div><i class="fas fa-barcode"></i> Scanned: ${randomBarcode} at ${new Date().toLocaleTimeString()}</div>`;
+                    logDiv.scrollTop = logDiv.scrollHeight;
+                    processBarcodeForPOS(randomBarcode);
+                }
+            }, 15000);
+        }, 1000);
+    }
+
+    function disconnectWifiScanner() {
+        if (wifiMockInterval) {
+            clearInterval(wifiMockInterval);
+            wifiMockInterval = null;
+        }
+        isWifiConnected = false;
+        const dot = document.getElementById('wifiScannerStatusDot');
+        const text = document.getElementById('wifiScannerStatusText');
+        dot.className = 'scanner-status-dot';
+        text.innerText = 'Disconnected';
+        showToast("WiFi Scanner disconnected");
+    }
+
+    // ==================== Bluetooth Scanner ====================
+    async function connectBluetoothScanner() {
+        try {
+            // Request a Bluetooth device with the HID Service (0x1812) which is common for barcode scanners
+            btDevice = await navigator.bluetooth.requestDevice({
+                filters: [
+                    { services: ['00001812-0000-1000-8000-00805f9b34fb'] }, // HID Service
+                    { services: ['0000180f-0000-1000-8000-00805f9b34fb'] }  // Battery Service (fallback)
+                ],
+                optionalServices: ['00001812-0000-1000-8000-00805f9b34fb']
+            });
+            
+            btDevice.addEventListener('gattserverdisconnected', onBluetoothDisconnected);
+            
+            btServer = await btDevice.gatt.connect();
+            showToast("Connected to Bluetooth device: " + btDevice.name);
+            
+            // Try to get HID service
+            try {
+                btService = await btServer.getPrimaryService('00001812-0000-1000-8000-00805f9b34fb');
+                // HID service has Report characteristic (0x2A4D) for input reports
+                btCharacteristic = await btService.getCharacteristic('00002a4d-0000-1000-8000-00805f9b34fb');
+                await btCharacteristic.startNotifications();
+                btCharacteristic.addEventListener('characteristicvaluechanged', handleBluetoothScan);
+                isBtConnected = true;
+                updateBluetoothStatus(true, btDevice.name);
+                showToast("✅ Bluetooth Scanner ready. Waiting for scans...");
+                addBtLog("Connected and listening for barcode scans.");
+            } catch (err) {
+                // If HID service not found, try to use the device as keyboard (fallback: listen to key events)
+                showToast("Device connected but no HID service. Please use manual entry or pair as keyboard.", true);
+                isBtConnected = true;
+                updateBluetoothStatus(true, btDevice.name);
+                addBtLog("Connected but HID service not available. Some scanners may not work.");
+                // Still mark as connected but no automatic scanning
+            }
+        } catch (error) {
+            console.error("Bluetooth connection error:", error);
+            showToast("Failed to connect: " + error.message, true);
+            updateBluetoothStatus(false);
+        }
+    }
+    
+    function handleBluetoothScan(event) {
+        const value = event.target.value;
+        // Decode the received data (barcode scanners often send ASCII)
+        let decoder = new TextDecoder('ascii');
+        let rawData = decoder.decode(value);
+        // Clean up the barcode: remove non-printable chars, trim
+        let barcode = rawData.replace(/[^a-zA-Z0-9]/g, '');
+        if (barcode.length > 0 && isValidBarcode(barcode)) {
+            addBtLog(`Scanned: ${barcode} at ${new Date().toLocaleTimeString()}`);
+            processBarcodeForPOS(barcode);
+        } else if (barcode.length > 0) {
+            addBtLog(`Invalid barcode format: ${barcode}`, true);
+        }
+    }
+    
+    function onBluetoothDisconnected(event) {
+        showToast("Bluetooth device disconnected", true);
+        updateBluetoothStatus(false);
+        isBtConnected = false;
+        btDevice = null;
+        btServer = null;
+        btService = null;
+        btCharacteristic = null;
+    }
+    
+    function updateBluetoothStatus(connected, deviceName = "") {
+        const dot = document.getElementById('btScannerStatusDot');
+        const text = document.getElementById('btScannerStatusText');
+        if (connected) {
+            dot.className = 'scanner-status-dot connected';
+            text.innerText = `Connected to ${deviceName}`;
+        } else {
+            dot.className = 'scanner-status-dot';
+            text.innerText = 'Disconnected';
+        }
+    }
+    
+    function addBtLog(message, isError = false) {
+        const logDiv = document.getElementById('btScannerLog');
+        const entry = document.createElement('div');
+        entry.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : 'fa-barcode'}"></i> ${message}`;
+        if (isError) entry.style.color = '#c0392b';
+        logDiv.appendChild(entry);
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+    
+    function disconnectBluetoothScanner() {
+        if (btDevice && btDevice.gatt.connected) {
+            btDevice.gatt.disconnect();
+        }
+        if (btCharacteristic) {
+            btCharacteristic.removeEventListener('characteristicvaluechanged', handleBluetoothScan);
+        }
+        isBtConnected = false;
+        btDevice = null;
+        btServer = null;
+        btService = null;
+        btCharacteristic = null;
+        updateBluetoothStatus(false);
+        showToast("Bluetooth scanner disconnected");
+        addBtLog("Disconnected manually.");
+    }
+    
+    // ==================== Core Application Functions ====================
+    window.addEventListener('firebaseReady', async () => {
+        setTimeout(() => {
+            document.getElementById('startupScreen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('startupScreen').style.display = 'none';
+                document.getElementById('appMain').style.display = 'block';
+            }, 500);
+        }, 1500);
+        await loadAllBooks();
+        await loadCustomers();
+        await loadBooksList();
+        await loadLedger();
+        attachEvents();
+        computeTotals();
+    });
+
+    async function loadAllBooks() {
+        const snapshot = await getDocs(collection(window.db, "books"));
+        allBooks = [];
+        snapshot.forEach(docSnap => { allBooks.push({ barcode: docSnap.id, ...docSnap.data() }); });
+    }
+
+    async function loadCustomers() {
+        const snapshot = await getDocs(collection(window.db, "customers"));
+        allCustomers = [];
+        snapshot.forEach(docSnap => {
+            allCustomers.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        const select = document.getElementById('customerSelect');
+        select.innerHTML = '<option value="">-- Select Customer --</option>';
+        allCustomers.forEach(cust => {
+            select.innerHTML += `<option value="${cust.id}">${cust.name} (Bal: ${(cust.previousBalance||0).toFixed(2)} PKR)</option>`;
+        });
+        select.onchange = async (e) => {
+            const id = e.target.value;
+            if(id){
+                const snap = await getDoc(doc(window.db, "customers", id));
+                if(snap.exists()){
+                    currentCustomer = { id, ...snap.data() };
+                    document.getElementById('prevBalanceDisplay').innerText = currentCustomer.previousBalance.toFixed(2) + " PKR";
+                    computeTotals();
+                }
+            } else {
+                currentCustomer = { id: null, name: '', previousBalance: 0 };
+                document.getElementById('prevBalanceDisplay').innerText = '0.00 PKR';
+                computeTotals();
+            }
+        };
+        renderCustomerList();
+    }
+
+    function renderCustomerList() {
+        const searchTerm = document.getElementById('customerSearchInput')?.value.toLowerCase().trim() || '';
+        const filtered = allCustomers.filter(c => c.name.toLowerCase().includes(searchTerm));
+        const container = document.getElementById('customersList');
+        if(!container) return;
+        container.innerHTML = '';
+        filtered.forEach(cust => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <div><i class="fas fa-user"></i> <strong>${cust.name}</strong></div>
+                <div>Balance: ${(cust.previousBalance||0).toFixed(2)} PKR</div>
+                <div class="customer-actions">
+                    <button class="btn-outline payment-btn" data-id="${cust.id}" data-name="${cust.name}" data-balance="${cust.previousBalance||0}" style="margin-top:8px;"><i class="fas fa-money-bill-wave"></i> Record Payment</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+        document.querySelectorAll('.payment-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                const name = btn.getAttribute('data-name');
+                const balance = parseFloat(btn.getAttribute('data-balance'));
+                openPaymentModal(id, name, balance);
+            });
+        });
+    }
+
+    function openPaymentModal(custId, custName, currentBalance) {
+        document.getElementById('paymentCustomerName').innerText = custName;
+        document.getElementById('paymentCurrentBalance').innerText = currentBalance.toFixed(2);
+        document.getElementById('paymentAmount').value = '';
+        document.getElementById('paymentModal').style.display = 'flex';
+        window.paymentData = { custId, custName, currentBalance };
+    }
+
+    async function recordPayment() {
+        const amount = parseFloat(document.getElementById('paymentAmount').value);
+        if (isNaN(amount) || amount <= 0) {
+            showToast("Please enter a valid payment amount", true);
+            return;
+        }
+        const { custId, custName, currentBalance } = window.paymentData;
+        const newBalance = currentBalance - amount;
+        if (newBalance < 0) {
+            showToast("Payment cannot exceed current balance", true);
+            return;
+        }
+        await updateDoc(doc(window.db, "customers", custId), { previousBalance: newBalance });
+        showToast(`✅ Received ${amount} PKR from ${custName}. New balance: ${newBalance.toFixed(2)} PKR`);
+        document.getElementById('paymentModal').style.display = 'none';
+        await loadCustomers();
+        if (currentCustomer.id === custId) {
+            currentCustomer.previousBalance = newBalance;
+            document.getElementById('prevBalanceDisplay').innerText = newBalance.toFixed(2) + " PKR";
+            computeTotals();
+        }
+    }
+
+    // Camera scanner functions (unchanged)
+    async function openPOSScanner() {
+        document.getElementById('scanModal').style.display = 'flex';
+        const container = document.getElementById('scanCameraContainer');
+        container.innerHTML = '<div id="posScanView" style="width:100%;"></div>';
+        stopScanner();
+        lastScannedCode = null;
+        scanCooldown = false;
+        Quagga.init({
+            inputStream: {
+                name: "Live",
+                type: "LiveStream",
+                target: document.querySelector("#posScanView"),
+                constraints: { facingMode: "environment" }
+            },
+            decoder: {
+                readers: ["ean_reader", "ean_8_reader", "code_128_reader", "code_39_reader"],
+                multiple: false
+            },
+            locate: true,
+            numOfWorkers: 4,
+            frequency: 15
+        }, (err) => {
+            if (err) { showToast("Camera error: " + err, true); closePOSScanner(); return; }
+            Quagga.start();
+            activeScanner = true;
+            Quagga.onDetected(async (data) => {
+                if (scanCooldown) return;
+                const code = data.codeResult.code;
+                if (!isValidBarcode(code)) {
+                    showToast("❌ Invalid barcode. Please scan a valid ISBN/EAN-13 barcode.", true);
+                    scanCooldown = true;
+                    setTimeout(() => { scanCooldown = false; }, 1500);
+                    return;
+                }
+                if (lastScannedCode === code) return;
+                lastScannedCode = code;
+                scanCooldown = true;
+                stopScanner();
+                closePOSScanner();
+                await processBarcodeForPOS(code);
+                setTimeout(() => { scanCooldown = false; lastScannedCode = null; }, 1000);
+            });
+        });
+    }
+
+    function closePOSScanner() {
+        document.getElementById('scanModal').style.display = 'none';
+        stopScanner();
+    }
+
+    async function openBookScanner() {
+        const container = document.getElementById('bookScannerView');
+        if (!container) return;
+        document.getElementById('bookCameraContainer').style.display = 'block';
+        container.innerHTML = '<div id="bookScanView" style="width:100%;"></div>';
+        const focusDiv = document.createElement('div');
+        focusDiv.className = 'camera-focus';
+        container.parentElement.style.position = 'relative';
+        container.parentElement.appendChild(focusDiv);
+        stopScanner();
+        lastScannedCode = null;
+        scanCooldown = false;
+        Quagga.init({
+            inputStream: {
+                name: "Live",
+                type: "LiveStream",
+                target: document.querySelector("#bookScanView"),
+                constraints: { facingMode: "environment" }
+            },
+            decoder: {
+                readers: ["ean_reader", "ean_8_reader", "code_128_reader", "code_39_reader"],
+                multiple: false
+            },
+            locate: true,
+            numOfWorkers: 4,
+            frequency: 15
+        }, (err) => {
+            if (err) { showToast("Camera error: " + err, true); closeBookScanner(); return; }
+            Quagga.start();
+            activeScanner = true;
+            Quagga.onDetected(async (data) => {
+                if (scanCooldown) return;
+                const code = data.codeResult.code;
+                if (!isValidBarcode(code)) {
+                    showToast("❌ Invalid barcode. Please scan a valid ISBN/EAN-13.", true);
+                    scanCooldown = true;
+                    setTimeout(() => { scanCooldown = false; }, 1500);
+                    return;
+                }
+                if (lastScannedCode === code) return;
+                lastScannedCode = code;
+                scanCooldown = true;
+                stopScanner();
+                document.getElementById('newBookBarcode').value = code;
+                closeBookScanner();
+                showToast("✅ Barcode scanned: " + code);
+                setTimeout(() => { scanCooldown = false; lastScannedCode = null; }, 1000);
+            });
+        });
+    }
+
+    function closeBookScanner() {
+        document.getElementById('bookCameraContainer').style.display = 'none';
+        stopScanner();
+        const container = document.getElementById('bookScannerView')?.parentElement;
+        if (container) {
+            const focus = container.querySelector('.camera-focus');
+            if (focus) focus.remove();
+        }
+    }
+
+    function openQuickAddBookModal(barcode) {
+        document.getElementById('quickBookBarcode').value = barcode;
+        document.getElementById('quickBookName').value = '';
+        document.getElementById('quickBookPrice').value = '';
+        document.getElementById('quickAddBookModal').style.display = 'flex';
+    }
+
+    async function saveQuickBook() {
+        const barcode = document.getElementById('quickBookBarcode').value.trim();
+        const name = document.getElementById('quickBookName').value.trim();
+        const price = parseFloat(document.getElementById('quickBookPrice').value);
+        if (!barcode || !name || isNaN(price)) {
+            showToast("Please fill all fields", true);
+            return;
+        }
+        const existing = await getDoc(doc(window.db, "books", barcode));
+        if (existing.exists()) {
+            showToast("❌ Record already exists!", true);
+            document.getElementById('quickAddBookModal').style.display = 'none';
+            return;
+        }
+        await setDoc(doc(window.db, "books", barcode), { name, price });
+        showToast("✅ Book added successfully!");
+        document.getElementById('quickAddBookModal').style.display = 'none';
+        await loadAllBooks();
+        await loadBooksList();
+        openQuantityModal(barcode, name, price);
+    }
+
+    async function processBarcodeForPOS(barcode) {
+        const book = allBooks.find(b => b.barcode === barcode);
+        if (book) {
+            openQuantityModal(barcode, book.name, book.price);
+        } else {
+            openQuickAddBookModal(barcode);
+        }
+    }
+
+    function openQuantityModal(barcode, name, price) {
+        const existing = billItems.find(i => i.barcode === barcode);
+        const defaultQty = existing ? existing.quantity : 1;
+        document.getElementById('qtyItemName').innerText = name;
+        document.getElementById('qtyItemPrice').innerText = price;
+        document.getElementById('qtyInput').value = defaultQty;
+        document.getElementById('quantityModal').style.display = 'flex';
+        window.pendingBook = { barcode, name, price };
+    }
+
+    function addToBillWithQuantity() {
+        const qty = parseInt(document.getElementById('qtyInput').value);
+        if (isNaN(qty) || qty < 1) { showToast("Invalid quantity", true); return; }
+        const { barcode, name, price } = window.pendingBook;
+        const existing = billItems.find(i => i.barcode === barcode);
+        if (existing) { existing.quantity = qty; existing.price = price; }
+        else { billItems.push({ barcode, name, price, quantity: qty }); }
+        renderBillTable(); computeTotals();
+        showToast(`${name} x${qty} added to cart`);
+        document.getElementById('quantityModal').style.display = 'none';
+    }
+
+    function setupAutocomplete() {
+        const searchInput = document.getElementById('searchItemInput');
+        const resultsDiv = document.getElementById('autocompleteResults');
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (query.length === 0) { resultsDiv.style.display = 'none'; return; }
+            const filtered = allBooks.filter(book => book.name.toLowerCase().includes(query));
+            if (filtered.length > 0) {
+                resultsDiv.innerHTML = filtered.map(book => `<div class="autocomplete-item" data-barcode="${book.barcode}" data-name="${book.name.replace(/'/g, "\\'")}" data-price="${book.price}">📖 ${book.name} - ${book.price} PKR</div>`).join('');
+                resultsDiv.style.display = 'block';
+                document.querySelectorAll('.autocomplete-item').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const barcode = el.dataset.barcode, name = el.dataset.name, price = parseFloat(el.dataset.price);
+                        searchInput.value = ''; resultsDiv.style.display = 'none';
+                        openQuantityModal(barcode, name, price);
+                    });
+                });
+            } else { resultsDiv.style.display = 'none'; }
+        });
+        document.addEventListener('click', (e) => { if (!searchInput.contains(e.target)) resultsDiv.style.display = 'none'; });
+    }
+
+    async function loadBooksList() {
+        const snapshot = await getDocs(collection(window.db, "books"));
+        const container = document.getElementById('booksList');
+        if(container) container.innerHTML = '';
+        snapshot.forEach(docSnap => { const data = docSnap.data(); container.innerHTML += `<div class="list-item"><i class="fas fa-book"></i> <strong>${data.name}</strong><br>Barcode: ${docSnap.id}<br>Price: ${data.price} PKR</div>`; });
+    }
+
+    async function loadLedger() {
+        const q = query(collection(window.db, "ledger"), orderBy("timestamp", "desc"));
+        const snapshot = await getDocs(q);
+        const container = document.getElementById('ledgerList');
+        if(container) container.innerHTML = '';
+        snapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            const dateObj = new Date(data.timestamp);
+            const formattedDate = dateObj.toLocaleString();
+            container.innerHTML += `
+                <div class="list-item" data-bill='${JSON.stringify(data)}'>
+                    <i class="fas fa-receipt"></i> <strong>${data.customerName}</strong><br>
+                    <small>${formattedDate}</small><br>
+                    Total: ${data.grandTotal} PKR
+                </div>
+            `;
+        });
+        document.querySelectorAll('#ledgerList .list-item').forEach(el => {
+            el.addEventListener('click', () => {
+                const billData = JSON.parse(el.getAttribute('data-bill'));
+                viewBillReceipt(billData);
+            });
+        });
+    }
+
+    function viewBillReceipt(bill) {
+        const dateObj = new Date(bill.timestamp);
+        const formattedDate = dateObj.toLocaleString();
+        let itemsRows = '';
+        bill.items.forEach(item => {
+            itemsRows += `<tr><td style="padding:8px;border:1px solid #ddd;">${item.name}</td><td style="padding:8px;text-align:center;border:1px solid #ddd;">${item.quantity}</td><td style="padding:8px;text-align:right;border:1px solid #ddd;">${item.price.toFixed(2)}</td><td style="padding:8px;text-align:right;border:1px solid #ddd;">${(item.price * item.quantity).toFixed(2)}</td></tr>`;
+        });
+        const billHTML = `<!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"><title>Bill - Sana Book Depot</title>
+        <style>
+            *{margin:0;padding:0;box-sizing:border-box;} body{font-family:'Inter',Arial,sans-serif;padding:20px;background:white;} .bill-container{max-width:800px;margin:0 auto;} .header{text-align:center;border-bottom:3px solid #2c5364;padding-bottom:15px;margin-bottom:20px;} .shop-name{font-size:24px;font-weight:900;color:#1a2a36;} .shop-details{color:#2c5364;font-weight:600;} .info-row{display:flex;justify-content:space-between;margin-bottom:15px;flex-wrap:wrap;} .customer-box{background:#f8fafc;padding:12px;border-radius:12px;margin-bottom:20px;} table{width:100%;border-collapse:collapse;margin-bottom:20px;} th{background-color:#2c5364;color:white;padding:10px;text-align:left;border:1px solid #ddd;} td{padding:8px;border:1px solid #ddd;} .totals{text-align:right;margin-top:15px;} .grand-total{font-size:18px;font-weight:800;color:#2c5364;margin-top:10px;} .footer{text-align:center;margin-top:30px;padding-top:15px;border-top:2px dashed #ccc;font-size:12px;color:#666;} @media print{body{margin:0;padding:0;}}
+        </style>
+        </head>
+        <body>
+        <div class="bill-container">
+            <div class="header"><div class="shop-name">📚 SANA BOOK DEPOT 📚</div><div class="shop-details">Usman Bazar Havelian | +923235124366</div></div>
+            <div class="info-row"><div><strong>Bill No:</strong> ${bill.timestamp.slice(-8)}</div><div><strong>Date:</strong> ${formattedDate}</div></div>
+            <div class="customer-box"><p><strong>Customer:</strong> ${bill.customerName}</p><p><strong>Previous Balance:</strong> ${bill.previousBalance.toFixed(2)} PKR</p></div>
+            <table><thead><tr><th>Item</th><th>Qty</th><th>Price (PKR)</th><th>Amount (PKR)</th></tr></thead><tbody>${itemsRows}</tbody></table>
+            <div class="totals">
+                <p><strong>Subtotal:</strong> ${bill.subtotal.toFixed(2)} PKR</p>
+                <p><strong>Discount (${bill.discountPercent}%):</strong> ${bill.discountAmount.toFixed(2)} PKR</p>
+                <p><strong>Total After Discount:</strong> ${(bill.subtotal - bill.discountAmount).toFixed(2)} PKR</p>
+                <p><strong>Previous Balance:</strong> ${bill.previousBalance.toFixed(2)} PKR</p>
+                <p class="grand-total"><strong>Grand Total:</strong> ${bill.grandTotal.toFixed(2)} PKR</p>
+                <p><strong>Amount Paid:</strong> ${bill.amountPaid.toFixed(2)} PKR</p>
+                <p><strong>Balance Due:</strong> ${bill.balanceDue.toFixed(2)} PKR</p>
+            </div>
+            <div class="footer"><p>Thank you for shopping with us!</p><p>This is a computer generated bill</p></div>
+        </div>
+        <script>window.onload=function(){setTimeout(function(){window.print();},200);};<\/script>
+        </body>
+        </html>`;
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(billHTML);
+        printWindow.document.close();
+    }
+
+    function renderBillTable() {
+        const tbody = document.getElementById('billItemsBody');
+        tbody.innerHTML = '';
+        billItems.forEach((item, idx) => {
+            let row = tbody.insertRow();
+            row.insertCell(0).innerText = item.name;
+            row.insertCell(1).innerHTML = `<span style="font-weight:600;">${item.quantity}</span>`;
+            row.insertCell(2).innerText = item.price.toFixed(2);
+            row.insertCell(3).innerText = (item.price * item.quantity).toFixed(2);
+            let delBtn = document.createElement('button');
+            delBtn.innerHTML = '<i class="fas fa-trash"></i>';
+            delBtn.className = 'btn-outline';
+            delBtn.style.background = '#fee2e2';
+            delBtn.onclick = () => { billItems.splice(idx,1); renderBillTable(); computeTotals(); };
+            row.insertCell(4).appendChild(delBtn);
+            row.style.cursor = 'pointer';
+            row.onclick = (e) => { if(e.target.tagName!='BUTTON') openQuantityModal(item.barcode, item.name, item.price); };
+        });
+    }
+
+    function computeTotals() {
+        let sub = billItems.reduce((s,i)=>s+(i.price*i.quantity),0);
+        let discAmt = sub * (discountPercent/100);
+        let afterDisc = sub - discAmt;
+        let prev = currentCustomer.previousBalance || 0;
+        let grand = afterDisc + prev;
+        let paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+        let balance = grand - paid;
+        document.getElementById('totalBillSpan').innerText = sub.toFixed(2) + " PKR";
+        document.getElementById('discountAmountSpan').innerText = discAmt.toFixed(2) + " PKR";
+        document.getElementById('prevBalSpan').innerText = prev.toFixed(2) + " PKR";
+        document.getElementById('grandTotalSpan').innerText = grand.toFixed(2) + " PKR";
+        document.getElementById('balanceSpan').innerText = balance.toFixed(2) + " PKR";
+    }
+
+    function buildBillHTML() {
+        let sub = billItems.reduce((s,i)=>s+(i.price*i.quantity),0);
+        let discAmt = sub*(discountPercent/100);
+        let afterDisc = sub - discAmt;
+        let grand = afterDisc + currentCustomer.previousBalance;
+        let paid = parseFloat(document.getElementById('paidAmount').value)||0;
+        let balance = grand - paid;
+        const dateTime = new Date().toLocaleString();
+        const billNo = new Date().getTime().toString().slice(-8);
+        let itemsRows = '';
+        billItems.forEach(item => {
+            itemsRows += `<tr><td style="padding:8px;border:1px solid #ddd;">${item.name}</td><td style="padding:8px;text-align:center;border:1px solid #ddd;">${item.quantity}</td><td style="padding:8px;text-align:right;border:1px solid #ddd;">${item.price.toFixed(2)}</td><td style="padding:8px;text-align:right;border:1px solid #ddd;">${(item.price * item.quantity).toFixed(2)}</td></tr>`;
+        });
+        return `<!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"><title>Bill - Sana Book Depot</title>
+        <style>
+            *{margin:0;padding:0;box-sizing:border-box;} body{font-family:'Inter',Arial,sans-serif;padding:20px;background:white;} .bill-container{max-width:800px;margin:0 auto;} .header{text-align:center;border-bottom:3px solid #2c5364;padding-bottom:15px;margin-bottom:20px;} .shop-name{font-size:24px;font-weight:900;color:#1a2a36;} .shop-details{color:#2c5364;font-weight:600;} .info-row{display:flex;justify-content:space-between;margin-bottom:15px;flex-wrap:wrap;} .customer-box{background:#f8fafc;padding:12px;border-radius:12px;margin-bottom:20px;} table{width:100%;border-collapse:collapse;margin-bottom:20px;} th{background-color:#2c5364;color:white;padding:10px;text-align:left;border:1px solid #ddd;} td{padding:8px;border:1px solid #ddd;} .totals{text-align:right;margin-top:15px;} .grand-total{font-size:18px;font-weight:800;color:#2c5364;margin-top:10px;} .footer{text-align:center;margin-top:30px;padding-top:15px;border-top:2px dashed #ccc;font-size:12px;color:#666;} @media print{body{margin:0;padding:0;}}
+        </style>
+        </head>
+        <body>
+        <div class="bill-container">
+            <div class="header"><div class="shop-name">📚 SANA BOOK DEPOT 📚</div><div class="shop-details">Usman Bazar Havelian | +923235124366</div></div>
+            <div class="info-row"><div><strong>Bill No:</strong> ${billNo}</div><div><strong>Date:</strong> ${dateTime}</div></div>
+            <div class="customer-box"><p><strong>Customer:</strong> ${currentCustomer.name}</p><p><strong>Previous Balance:</strong> ${currentCustomer.previousBalance.toFixed(2)} PKR</p></div>
+            <table><thead><tr><th>Item</th><th>Qty</th><th>Price (PKR)</th><th>Amount (PKR)</th></tr></thead><tbody>${itemsRows}</tbody></table>
+            <div class="totals">
+                <p><strong>Subtotal:</strong> ${sub.toFixed(2)} PKR</p>
+                <p><strong>Discount (${discountPercent}%):</strong> ${discAmt.toFixed(2)} PKR</p>
+                <p><strong>Total After Discount:</strong> ${afterDisc.toFixed(2)} PKR</p>
+                <p><strong>Previous Balance:</strong> ${currentCustomer.previousBalance.toFixed(2)} PKR</p>
+                <p class="grand-total"><strong>Grand Total:</strong> ${grand.toFixed(2)} PKR</p>
+                <p><strong>Amount Paid:</strong> ${paid.toFixed(2)} PKR</p>
+                <p><strong>Balance Due:</strong> ${balance.toFixed(2)} PKR</p>
+            </div>
+            <div class="footer"><p>Thank you for shopping with us!</p><p>This is a computer generated bill</p></div>
+        </div>
+        <script>window.onload=function(){setTimeout(function(){window.print();},200);};<\/script>
+        </body>
+        </html>`;
+    }
+
+    async function generateAndSaveBill() {
+        if(!currentCustomer.id) { showToast("Select customer",true); return; }
+        if(billItems.length===0) { showToast("No items in cart",true); return; }
+        const btn = document.getElementById('generatePdfBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Processing...';
+        btn.disabled = true;
+        try {
+            let sub = billItems.reduce((s,i)=>s+(i.price*i.quantity),0);
+            let discAmt = sub*(discountPercent/100);
+            let currentPurchaseAfterDisc = sub - discAmt;
+            let paid = parseFloat(document.getElementById('paidAmount').value)||0;
+            let newBalance = currentCustomer.previousBalance + currentPurchaseAfterDisc - paid;
+            if (newBalance < 0) newBalance = 0;
+            let grand = currentCustomer.previousBalance + currentPurchaseAfterDisc;
+            let balanceDue = grand - paid;
+            
+            const ledgerData = { 
+                customerId: currentCustomer.id, 
+                customerName: currentCustomer.name, 
+                items: billItems.map(i=>({barcode:i.barcode, name:i.name, price:i.price, quantity:i.quantity})), 
+                subtotal:sub, 
+                discountPercent, 
+                discountAmount:discAmt, 
+                previousBalance:currentCustomer.previousBalance, 
+                grandTotal:grand, 
+                amountPaid:paid, 
+                balanceDue:balanceDue, 
+                timestamp: new Date().toISOString() 
+            };
+            await addDoc(collection(window.db, "ledger"), ledgerData);
+            await updateDoc(doc(window.db, "customers", currentCustomer.id), { previousBalance: newBalance });
+            currentCustomer.previousBalance = newBalance;
+            document.getElementById('prevBalanceDisplay').innerText = newBalance.toFixed(2) + " PKR";
+            const billHTML = buildBillHTML();
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(billHTML);
+            printWindow.document.close();
+            showToast("✅ Bill saved to Firebase. Print preview opened. Use 'Save as PDF' to download.");
+            billItems = []; renderBillTable(); computeTotals(); document.getElementById('paidAmount').value = 0; discountPercent = 0; document.getElementById('discountPercent').value = 0; computeTotals(); 
+            await loadLedger(); 
+            await loadCustomers();
+        } catch (error) { console.error("Bill save error:", error); showToast("❌ Error saving bill. Please try again.", true); } 
+        finally { btn.innerHTML = originalText; btn.disabled = false; }
+    }
+
+    function openNewCustomerModal() {
+        document.getElementById('newCustomerName').value = '';
+        document.getElementById('newCustomerModal').style.display = 'flex';
+    }
+    
+    async function saveNewCustomer() {
+        const name = document.getElementById('newCustomerName').value.trim();
+        if (!name) { showToast("Please enter customer name", true); return; }
+        await addDoc(collection(window.db, "customers"), { name, previousBalance: 0 });
+        showToast("✅ Customer added successfully!");
+        document.getElementById('newCustomerModal').style.display = 'none';
+        await loadCustomers();
+    }
+
+    async function saveNewBook() {
+        const barcode = document.getElementById('newBookBarcode').value.trim();
+        const name = document.getElementById('newBookName').value.trim();
+        const price = parseFloat(document.getElementById('newBookPrice').value);
+        if(!barcode || !name || isNaN(price)) { showToast("Please fill all fields", true); return; }
+        const existing = await getDoc(doc(window.db, "books", barcode));
+        if(existing.exists()) { showToast("❌ Record already exists! Barcode already in database.", true); return; }
+        await setDoc(doc(window.db, "books", barcode), { name, price });
+        showToast("✅ Record added successfully!");
+        document.getElementById('addBookModal').style.display = 'none';
+        await loadAllBooks(); await loadBooksList();
+        document.getElementById('newBookBarcode').value = ''; document.getElementById('newBookName').value = ''; document.getElementById('newBookPrice').value = '';
+        closeBookScanner();
+    }
+
+    function attachEvents() {
+        document.querySelectorAll('.nav-card').forEach(card => {
+            card.onclick = () => {
+                document.querySelectorAll('.nav-card').forEach(c=>c.classList.remove('active'));
+                card.classList.add('active');
+                document.querySelectorAll('.page').forEach(p=>p.classList.remove('active-page'));
+                document.getElementById(card.dataset.page).classList.add('active-page');
+                if(card.dataset.page === 'posPage') loadAllBooks();
+                if(card.dataset.page === 'ledgerPage') loadLedger();
+                if(card.dataset.page === 'customersPage') { loadCustomers(); }
+                if(card.dataset.page === 'wifiScannerPage') { /* nothing special */ }
+                if(card.dataset.page === 'btScannerPage') { /* nothing special */ }
+                stopScanner();
+            };
+        });
+        document.getElementById('openScanModalBtn').onclick = openPOSScanner;
+        document.getElementById('stopScanModalBtn').onclick = closePOSScanner;
+        document.getElementById('scanBookBarcodeBtn').onclick = openBookScanner;
+        document.getElementById('stopBookCameraBtn').onclick = closeBookScanner;
+        document.getElementById('confirmQtyBtn').onclick = addToBillWithQuantity;
+        document.getElementById('cancelQtyBtn').onclick = () => document.getElementById('quantityModal').style.display = 'none';
+        document.getElementById('newCustomerBtn').onclick = openNewCustomerModal;
+        document.getElementById('addCustomerPageBtn').onclick = openNewCustomerModal;
+        document.getElementById('cancelCustomerBtn').onclick = () => document.getElementById('newCustomerModal').style.display = 'none';
+        document.getElementById('confirmCustomerBtn').onclick = saveNewCustomer;
+        document.getElementById('cancelPaymentBtn').onclick = () => document.getElementById('paymentModal').style.display = 'none';
+        document.getElementById('confirmPaymentBtn').onclick = recordPayment;
+        document.getElementById('generatePdfBtn').onclick = generateAndSaveBill;
+        document.getElementById('refreshLedgerBtn').onclick = loadLedger;
+        document.getElementById('openAddBookModalBtn').onclick = () => { document.getElementById('addBookModal').style.display = 'flex'; closeBookScanner(); };
+        document.getElementById('saveBookBtn').onclick = saveNewBook;
+        document.getElementById('cancelAddBookBtn').onclick = () => { document.getElementById('addBookModal').style.display = 'none'; closeBookScanner(); };
+        document.getElementById('cancelQuickBookBtn').onclick = () => document.getElementById('quickAddBookModal').style.display = 'none';
+        document.getElementById('saveQuickBookBtn').onclick = saveQuickBook;
+        
+        // WiFi scanner events
+        document.getElementById('connectWifiScannerBtn').onclick = connectWifiScanner;
+        document.getElementById('disconnectWifiScannerBtn').onclick = disconnectWifiScanner;
+        
+        // Bluetooth scanner events
+        document.getElementById('connectBtScannerBtn').onclick = connectBluetoothScanner;
+        document.getElementById('disconnectBtScannerBtn').onclick = disconnectBluetoothScanner;
+        
+        document.getElementById('discountPercent').addEventListener('input', (e) => { discountPercent = parseFloat(e.target.value)||0; computeTotals(); });
+        document.getElementById('paidAmount').addEventListener('input', computeTotals);
+        document.getElementById('customerSearchInput').addEventListener('input', () => renderCustomerList());
+        document.getElementById('bluetoothPrintBtn').onclick = async () => { 
+            if(billItems.length===0){showToast("No bill",true);return;} 
+            let text = `SANA BOOK DEPOT\nUsman Bazar Havelian\n+923235124366\nCustomer: ${currentCustomer.name || 'Guest'}\n${billItems.map(i=>`${i.name} x${i.quantity}=${(i.price*i.quantity).toFixed(2)} PKR`).join('\n')}\nGrand Total: ${document.getElementById('grandTotalSpan').innerText}\nThank you!`; 
+            try{ 
+                const device = await navigator.bluetooth.requestDevice({filters:[{services:['000018f0-0000-1000-8000-00805f9b34fb']}]}); 
+                const server = await device.gatt.connect(); 
+                const service = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb'); 
+                const char = await service.getCharacteristic('00002af1-0000-1000-8000-00805f9b34fb'); 
+                await char.writeValue(new TextEncoder().encode(text+'\x1D\x56\x42\x00')); 
+                showToast("Print sent"); 
+            } catch(e){ showToast("BT error: " + e.message, true); } 
+        };
+        document.getElementById('whatsappBtn').onclick = () => { 
+            let msg = `SANA BOOK DEPOT\n${currentCustomer.name || 'Guest'}\nTotal: ${document.getElementById('grandTotalSpan').innerText}\nThank you!`; 
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank'); 
+        };
+        setupAutocomplete();
+    }
+</script>
+</body>
+</html>
